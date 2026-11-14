@@ -1,0 +1,37 @@
+# SPEC-002 · Cancelar reserva de sala
+
+- **Situação:** aprovada · CA-2 depende do CA-2 da SPEC-001 (Lab 3)
+- **Dono:** coordenação do curso
+
+## Problema
+Com a reserva de salas (SPEC-001), o professor consegue reservar, mas não consegue desfazer.
+Quando a aula muda ou é cancelada, a sala continua bloqueada e outros professores recebem 409
+por um horário que ninguém vai usar.
+
+## Quem usa
+Professores (cancelam as próprias reservas). Cerca de 80 professores, 3 salas.
+
+## Critérios de aceite
+- **CA-1** · Dado uma reserva futura no lab-1 das 14h às 16h, quando o professor que a criou pede o cancelamento
+  informando o mesmo `responsavel`, então recebe 204 e a reserva deixa de aparecer em `GET /reservas`.
+- **CA-2** · Dado uma reserva no lab-1 das 14h às 16h que foi cancelada, quando outra pessoa pede o lab-1
+  das 14h às 16h, então a reserva é criada (201). Reserva cancelada **não** gera conflito.
+- **CA-3** · Dado uma reserva cujo início já passou (`inicio < agora`), quando peço o cancelamento,
+  então recebo 400 com a mensagem "não é possível cancelar reserva já iniciada".
+- **CA-4** · Dado um identificador de reserva que não existe (ou que já foi cancelada), quando peço o cancelamento,
+  então recebo 404.
+- **CA-5** · Dado uma reserva criada por outro professor, quando peço o cancelamento informando um `responsavel`
+  diferente do da reserva, então recebo 403 e a reserva continua ativa.
+- **CA-6** · Dado uma reserva futura, quando peço o cancelamento sem informar o `responsavel`, então recebo 400.
+
+## Fora de escopo
+Reserva (SPEC-001), cancelamento pela secretaria em nome do professor, cancelamento em lote,
+reserva recorrente, notificação por e-mail, login.
+
+## Riscos e perguntas
+- Fuso horário: todas as datas em ISO 8601 com fuso (ex.: `-03:00`).
+- Reserva que começa agora, neste minuto, já começou? (Mesma regra da SPEC-001: só é passado se `inicio < agora`.)
+- Dono da reserva sem login: (Decidido: o pedido de cancelamento informa o `responsavel`, comparado com o da reserva.
+  Não é segurança de verdade; isso fica para quando houver login.)
+- Apagar ou marcar? (Decidido: marcar como cancelada e manter o histórico. Apagar quebraria os ids,
+  que hoje são `reservas.length + 1`.)
