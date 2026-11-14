@@ -35,3 +35,7 @@ reserva recorrente, notificação por e-mail, login.
   Não é segurança de verdade; isso fica para quando houver login.)
 - Apagar ou marcar? (Decidido: marcar como cancelada e manter o histórico. Apagar quebraria os ids,
   que hoje são `reservas.length + 1`.)
+- Qual é a rota? (Decidido: `DELETE /reservas/:id` com corpo `{ "responsavel": "..." }`; sucesso devolve 204 sem corpo.
+  Id não numérico, ex.: `/reservas/abc`, devolve 404.)
+- Qual erro vem primeiro quando há mais de um? (Decidido, nesta ordem: sem `responsavel` → 400; inexistente ou já
+  cancelada → 404; `responsavel` diferente → 403; já iniciada → 400. Quem não é dono não descobre se a reserva já começou.)
