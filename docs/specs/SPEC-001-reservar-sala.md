@@ -1,6 +1,6 @@
 # SPEC-001 · Reservar sala
 
-- **Situação:** aprovada · CA-1 pronto · CA-3 no Lab 1 · CA-2 no Lab 3
+- **Situação:** aprovada · CA-1 pronto · CA-3 no Lab 1 · CA-2 pronto (Lab 3) · CA-4 em revisão (desafio)
 - **Dono:** coordenação do curso
 
 ## Problema
@@ -16,10 +16,24 @@ Professores (fazem a reserva) e secretaria (consulta a agenda). Cerca de 80 prof
   então recebe 409 com a mensagem do conflito. Horário encostado (16h às 18h) **não** é conflito.
   Outra sala no mesmo horário **não** é conflito.
 - **CA-3** · Dado o horário atual, quando peço uma reserva que começa no passado, então recebo 400.
+- **CA-4** · Dado o lab-1, com capacidade 30, quando peço uma reserva informando `"pessoas": 31`, então recebo 400
+  com a mensagem "Alerta! Erro encontrado! capacidade excedida: lab-1 comporta 30 pessoas" e a reserva não é criada.
+  Pedido com `"pessoas": 30` (igual à capacidade) **é** aceito (201). Pedido sem o campo `pessoas` é aceito (201),
+  como hoje.
 
 ## Fora de escopo
 Cancelamento (SPEC-002), reserva recorrente, aprovação, notificação por e-mail, login.
+Somar pessoas de reservas diferentes, cadastrar ou mudar a capacidade das salas, guardar `pessoas` na reserva.
 
 ## Riscos e perguntas
 - Fuso horário: todas as datas em ISO 8601 com fuso (ex.: `-03:00`).
 - Reserva que começa agora, neste minuto, é passado? (Decidido: só é passado se `inicio < agora`.)
+- O campo `pessoas` é obrigatório? (Decidido: opcional. Sem ele, a capacidade não é checada e nada muda
+  para quem já usa a API.)
+- Qual status para capacidade excedida? (Decidido: 400, pedido inválido, como na skill `mensagem-de-erro`.
+  O 409 fica só para conflito de horário.)
+- A capacidade vem de onde? (Decidido: de `capacidade` em `src/salas.js`: lab-1 e lab-2 = 30, auditório = 120.)
+- `pessoas` que não é inteiro positivo (0, -5, 2.5, "trinta")? **Aberta.** Proposta: 400 com
+  "Alerta! Erro encontrado! pessoas precisa ser um número inteiro maior que zero". Não bloqueia o CA-4.
+- Ordem das checagens quando há mais de um erro? **Aberta.** Proposta: campos → sala existe → datas →
+  capacidade (400) → conflito (409), para que pedido inválido nunca receba 409. Não bloqueia o CA-4.
