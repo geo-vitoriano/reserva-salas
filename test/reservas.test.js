@@ -36,7 +36,48 @@ test('fim antes do início devolve 400', () => {
 });
 
 // Lab 1: escreva aqui o teste do CA-3 ANTES de mexer em src/reservas.js.
-// Lab 3: escreva aqui os testes do CA-2 ANTES de mexer em src/reservas.js.
+// Lab 3: testes do CA-2 escritos ANTES de mexer em src/reservas.js.
+
+describe('SPEC-001 · CA-2 · conflito de horário', () => {
+  // Dado: uma reserva no lab-1 das 14h às 16h, criada pela prof.ana.
+  const reservaDaAna = () => criarReserva([], pedido(), AGORA).reserva;
+
+  test('CA-2: horário sobreposto (15h–17h sobre 14h–16h) na mesma sala devolve 409', () => {
+    const r = criarReserva([reservaDaAna()], pedido({
+      inicio: '2026-12-01T15:00:00-03:00',
+      fim: '2026-12-01T17:00:00-03:00',
+      responsavel: 'prof.bruno',
+    }), AGORA);
+    assert.equal(r.status, 409);
+    assert.match(r.erro, /^Alerta! Erro encontrado! /);
+    assert.equal(r.reserva, undefined, 'conflito não cria reserva');
+  });
+
+  test('CA-2: horário por dentro de outro (14h30–15h30 dentro de 14h–16h) devolve 409', () => {
+    const r = criarReserva([reservaDaAna()], pedido({
+      inicio: '2026-12-01T14:30:00-03:00',
+      fim: '2026-12-01T15:30:00-03:00',
+      responsavel: 'prof.bruno',
+    }), AGORA);
+    assert.equal(r.status, 409);
+    assert.match(r.erro, /^Alerta! Erro encontrado! /);
+    assert.equal(r.reserva, undefined, 'conflito não cria reserva');
+  });
+
+  test('CA-2: horário encostado (16h–18h depois de 14h–16h) NÃO é conflito e cria a reserva (201)', () => {
+    const r = criarReserva([reservaDaAna()], pedido({
+      inicio: '2026-12-01T16:00:00-03:00',
+      fim: '2026-12-01T18:00:00-03:00',
+      responsavel: 'prof.bruno',
+    }), AGORA);
+    assert.equal(r.status, 201);
+  });
+
+  test('CA-2: outra sala no mesmo horário (lab-2 14h–16h) NÃO é conflito e cria a reserva (201)', () => {
+    const r = criarReserva([reservaDaAna()], pedido({ sala: 'lab-2', responsavel: 'prof.bruno' }), AGORA);
+    assert.equal(r.status, 201);
+  });
+});
 
 describe('SPEC-002 · cancelar reserva', () => {
   const PREFIXO = /^Alerta! Erro encontrado! /;
