@@ -10,3 +10,9 @@ As regras do projeto valem para qualquer agente e estão em AGENTS.md:
 - Skill `escrever-teste` em `.claude/skills/`: use sempre que for escrever teste.
 - Comando `/revisar-spec <arquivo>` critica uma SPEC antes de virar código.
 - O hook em `.claude/settings.json` bloqueia segredo. Se ele recusar uma escrita, não tente contornar: troque por variável de ambiente.
+
+## Specs
+- Client sources are in /sources. Read SRC-000-index.md first.
+- Every requirement in a spec must cite a source, e.g. (SRC-001 KP-3).
+- Never invent requirements. Anything without a source goes to "Open questions".
+- Save specs in /specs as SPEC-###-short-name.md.
