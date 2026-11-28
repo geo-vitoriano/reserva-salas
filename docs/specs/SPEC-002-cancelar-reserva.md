@@ -39,3 +39,7 @@ reserva recorrente, notificação por e-mail, login.
   Id não numérico, ex.: `/reservas/abc`, devolve 404.)
 - Qual erro vem primeiro quando há mais de um? (Decidido, nesta ordem: sem `responsavel` → 400; inexistente ou já
   cancelada → 404; `responsavel` diferente → 403; já iniciada → 400. Quem não é dono não descobre se a reserva já começou.)
+- Formato da mensagem de erro? (Decidido: as mensagens de erro novas desta SPEC levam o prefixo `Alerta! Erro encontrado! `
+  antes do texto dos critérios, ex.: "Alerta! Erro encontrado! não é possível cancelar reserva já iniciada". Ver
+  `.claude/skills/mensagem-de-erro`. As antigas ("Rota não encontrada", "JSON inválido…") ficam como estão até uma tarefa própria.
+  Id que não é inteiro positivo, ex.: `/reservas/abc` ou `/reservas/0`, devolve 404 de rota, antes de qualquer outra checagem.)

@@ -4,6 +4,8 @@
 import { salaExiste } from './salas.js';
 
 const CAMPOS_OBRIGATORIOS = ['sala', 'inicio', 'fim', 'responsavel'];
+// Prefixo das mensagens de erro novas (skill mensagem-de-erro). As mensagens antigas ainda não o usam.
+const PREFIXO_ERRO = 'Alerta! Erro encontrado! ';
 
 /**
  * Tenta criar uma reserva.
@@ -35,4 +37,37 @@ export function criarReserva(reservas, pedido, agora = new Date()) {
     responsavel: pedido.responsavel,
   };
   return { status: 201, reserva };
+}
+
+/**
+ * Tenta cancelar uma reserva (SPEC-002).
+ * @param {Array} reservas  reservas que já existem (não é alterado)
+ * @param {number} id       id numérico da reserva (a rota já validou o formato)
+ * @param {object} pedido   { responsavel }
+ * @param {Date} agora      momento atual (injetado para o teste controlar o tempo)
+ */
+export function cancelarReserva(reservas, id, pedido, agora = new Date()) {
+  // Ordem decidida na SPEC-002: 400 sem responsavel → 404 → 403 → 400 já iniciada.
+  // Quem não é dono recebe 403 antes de descobrir se a reserva já começou.
+  if (!pedido?.responsavel) return { status: 400, erro: `${PREFIXO_ERRO}Campos obrigatórios: responsavel` };
+
+  const reserva = reservas.find((r) => r.id === id);
+  if (!reserva || reserva.cancelada) return { status: 404, erro: `${PREFIXO_ERRO}Reserva não encontrada: ${id}` };
+
+  if (pedido.responsavel !== reserva.responsavel) {
+    return { status: 403, erro: `${PREFIXO_ERRO}só quem criou a reserva pode cancelá-la` };
+  }
+
+  // Começar exatamente agora ainda não é "já iniciada" (mesma regra da SPEC-001: passado é inicio < agora).
+  if (new Date(reserva.inicio) < agora) {
+    return { status: 400, erro: `${PREFIXO_ERRO}não é possível cancelar reserva já iniciada` };
+  }
+
+  // Marca como cancelada numa cópia: apagar quebraria os ids, que são reservas.length + 1.
+  return { status: 204, reserva: { ...reserva, cancelada: true } };
+}
+
+/** Reservas que não foram canceladas (SPEC-002). Use esta lista para listar e para checar conflito. */
+export function reservasAtivas(reservas) {
+  return reservas.filter((r) => !r.cancelada);
 }
