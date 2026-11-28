@@ -107,7 +107,7 @@ describe('SPEC-002 · cancelar reserva', () => {
   });
 
   test('CA-2: reserva cancelada não gera conflito e o mesmo horário pode ser reservado (201)',
-    { todo: 'depende do CA-2 da SPEC-001 (conflito 409, Lab 3)' }, () => {
+    () => {
       const existentes = [{ ...reservaDaAna(), cancelada: true }];
       const r = criarReserva(existentes, pedido({ responsavel: 'prof.bruno' }), AGORA);
       assert.equal(r.status, 201);

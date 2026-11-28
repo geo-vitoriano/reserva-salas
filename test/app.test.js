@@ -80,6 +80,41 @@ test('CA-4: DELETE de reserva inexistente devolve 404 com o prefixo', async () =
   assert.match((await resp.json()).erro, PREFIXO);
 });
 
+test('CA-2: depois de DELETE, POST do mesmo horário na mesma sala por outra pessoa devolve 201', async () => {
+  // Dado: reserva da prof.ana no lab-1, 07/12 das 14h às 16h (data exclusiva deste teste).
+  const horario = { sala: 'lab-1', inicio: '2026-12-07T14:00:00-03:00', fim: '2026-12-07T16:00:00-03:00' };
+  const { id } = await reservar(base, horario);
+  const pedirDoBruno = () => fetch(`${base}/reservas`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ ...horario, responsavel: 'prof.bruno' }),
+  });
+  // Antes do cancelamento o horário está ocupado.
+  assert.equal((await pedirDoBruno()).status, 409, 'antes do DELETE deveria ser conflito');
+  // Quando: a dona cancela.
+  assert.equal((await cancelar(base, id, { responsavel: 'prof.ana' })).status, 204);
+  // Então: o mesmo horário pode ser reservado por outra pessoa.
+  const resp = await pedirDoBruno();
+  assert.equal(resp.status, 201);
+  assert.equal((await resp.json()).responsavel, 'prof.bruno');
+});
+
+test('CA-4: DELETE de reserva já cancelada devolve 404 com o prefixo', async () => {
+  const { id } = await reservar(base, { sala: 'lab-2', inicio: '2026-12-08T14:00:00-03:00', fim: '2026-12-08T16:00:00-03:00' });
+  assert.equal((await cancelar(base, id, { responsavel: 'prof.ana' })).status, 204);
+  const resp = await cancelar(base, id, { responsavel: 'prof.ana' });
+  assert.equal(resp.status, 404);
+  assert.match((await resp.json()).erro, PREFIXO);
+});
+
+test('CA-4: id inválido devolve o 404 de rota ("Rota não encontrada")', async () => {
+  for (const id of ['abc', '0', '1.5']) {
+    const resp = await cancelar(base, id, { responsavel: 'prof.ana' });
+    assert.equal(resp.status, 404, `/reservas/${id}`);
+    assert.deepEqual(await resp.json(), { erro: 'Rota não encontrada' }, `/reservas/${id}`);
+  }
+});
+
 test('CA-5: DELETE com responsavel diferente devolve 403 e a reserva continua em GET /reservas', async () => {
   const { id } = await reservar(base, { sala: 'auditorio', inicio: '2026-12-04T14:00:00-03:00', fim: '2026-12-04T16:00:00-03:00' });
   const resp = await cancelar(base, id, { responsavel: 'prof.bruno' });
