@@ -149,3 +149,27 @@ test('CA-3: DELETE de reserva já iniciada devolve 400 com a mensagem da SPEC', 
     proprio.close();
   }
 });
+
+// SPEC-001 · CA-2 · conflito de horário via HTTP. Data própria (06/12) para não colidir com os testes acima.
+test('CA-2: POST /reservas com horário sobreposto na mesma sala devolve 409 e não cria a reserva', async () => {
+  const dia = (h) => `2026-12-06T${h}:00:00-03:00`;
+  const primeira = await fetch(`${base}/reservas`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ sala: 'lab-1', inicio: dia(14), fim: dia(16), responsavel: 'prof.ana' }),
+  });
+  assert.equal(primeira.status, 201);
+
+  const resp = await fetch(`${base}/reservas`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ sala: 'lab-1', inicio: dia(15), fim: dia(17), responsavel: 'prof.bruno' }),
+  });
+  assert.equal(resp.status, 409);
+  assert.match(resp.headers.get('content-type'), /application\/json/);
+  assert.match((await resp.json()).erro, PREFIXO);
+
+  const lista = await (await fetch(`${base}/reservas`)).json();
+  assert.ok(!lista.some((r) => r.responsavel === 'prof.bruno' && r.inicio === new Date(dia(15)).toISOString()),
+    'a reserva em conflito não aparece em GET /reservas');
+});
