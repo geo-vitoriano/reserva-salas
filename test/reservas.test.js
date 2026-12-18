@@ -61,6 +61,28 @@ describe('SPEC-001 · CA-3 · reserva no passado', () => {
   });
 });
 
+describe('SPEC-001 · CA-4 · capacidade da sala', () => {
+  // Dado: o lab-1 comporta 30 pessoas (src/salas.js).
+  test('CA-4: pedido com "pessoas": 31 no lab-1 devolve 400 com a mensagem da SPEC e não cria a reserva', () => {
+    const r = criarReserva([], pedido({ pessoas: 31 }), AGORA);
+    assert.equal(r.status, 400);
+    assert.equal(r.erro, 'Alerta! Erro encontrado! capacidade excedida: lab-1 comporta 30 pessoas');
+    assert.equal(r.reserva, undefined, 'capacidade excedida não cria reserva');
+  });
+
+  test('CA-4: pedido com "pessoas": 30 (igual à capacidade) é aceito (201)', () => {
+    const r = criarReserva([], pedido({ pessoas: 30 }), AGORA);
+    assert.equal(r.status, 201);
+  });
+
+  test('CA-4: pedido sem o campo pessoas é aceito (201), como hoje', () => {
+    const semPessoas = pedido();
+    assert.equal('pessoas' in semPessoas, false);
+    const r = criarReserva([], semPessoas, AGORA);
+    assert.equal(r.status, 201);
+  });
+});
+
 describe('SPEC-001 · CA-2 · conflito de horário', () => {
   // Dado: uma reserva no lab-1 das 14h às 16h, criada pela prof.ana.
   const reservaDaAna = () => criarReserva([], pedido(), AGORA).reserva;
