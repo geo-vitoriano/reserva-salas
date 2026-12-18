@@ -13,5 +13,8 @@ Para cada critério do plano, nesta ordem:
 
 Regras:
 - Nunca altere um teste existente para ele passar. Se precisar, pare e explique por quê.
+- Antes de qualquer push: `git fetch` e `git merge-base --is-ancestor HEAD origin/main`.
+  Se a branch já foi incorporada à main, não dê push nela: pare, diga à pessoa QUEM, O QUÊ e POR QUÊ,
+  e proponha uma branch nova a partir de origin/main (lição L-01).
 - Nada fora do plano. Ideia boa que não está no plano vira sugestão no fim, não código.
 - Termine com: arquivos alterados, testes novos e o resultado do `npm test`.
