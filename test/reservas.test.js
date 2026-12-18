@@ -35,8 +35,31 @@ test('fim antes do início devolve 400', () => {
   assert.equal(r.status, 400);
 });
 
-// Lab 1: escreva aqui o teste do CA-3 ANTES de mexer em src/reservas.js.
+// Lab 1: testes do CA-3 escritos ANTES de mexer em src/reservas.js.
 // Lab 3: testes do CA-2 escritos ANTES de mexer em src/reservas.js.
+
+describe('SPEC-001 · CA-3 · reserva no passado', () => {
+  // Dado: agora são 08h de 01/12 (AGORA).
+  test('CA-3: reserva que começa no passado (07h–09h, agora 08h) devolve 400 e não cria a reserva', () => {
+    const r = criarReserva([], pedido({
+      inicio: '2026-12-01T07:00:00-03:00',
+      fim: '2026-12-01T09:00:00-03:00',
+    }), AGORA);
+    assert.equal(r.status, 400);
+    assert.match(r.erro, /^Alerta! Erro encontrado! /);
+    assert.match(r.erro, /passado/);
+    assert.equal(r.reserva, undefined, 'reserva no passado não é criada');
+  });
+
+  // Decidido na SPEC: só é passado se inicio < agora.
+  test('CA-3: reserva que começa exatamente agora (inicio == agora) é aceita (201)', () => {
+    const r = criarReserva([], pedido({
+      inicio: '2026-12-01T08:00:00-03:00',
+      fim: '2026-12-01T10:00:00-03:00',
+    }), AGORA);
+    assert.equal(r.status, 201);
+  });
+});
 
 describe('SPEC-001 · CA-2 · conflito de horário', () => {
   // Dado: uma reserva no lab-1 das 14h às 16h, criada pela prof.ana.
