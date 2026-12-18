@@ -26,7 +26,12 @@ export function criarReserva(reservas, pedido, agora = new Date()) {
   }
   if (fim <= inicio) return { status: 400, erro: 'O fim precisa ser depois do início' };
 
-  // TODO CA-3 (SPEC-001): reserva que começa no passado é recusada com 400. (Lab 1)
+  // CA-3 (SPEC-001): reserva que começa no passado é recusada com 400. Só é passado se inicio < agora,
+  // então começar exatamente agora é aceito. Vem antes do conflito para pedido inválido nunca receber 409.
+  if (inicio < agora) {
+    return { status: 400, erro: `${PREFIXO_ERRO}não é possível reservar no passado: o início precisa ser agora ou depois` };
+  }
+
   // CA-2 (SPEC-001): conflito na mesma sala é 409. Sobrepõe quando começa antes do outro acabar
   // e acaba depois do outro começar; por isso horário encostado (fim == inicio) não é conflito.
   // Reserva cancelada não conta (SPEC-002 CA-2), então a checagem usa só as ativas.

@@ -173,3 +173,18 @@ test('CA-2: POST /reservas com horário sobreposto na mesma sala devolve 409 e n
   assert.ok(!lista.some((r) => r.responsavel === 'prof.bruno' && r.inicio === new Date(dia(15)).toISOString()),
     'a reserva em conflito não aparece em GET /reservas');
 });
+
+// SPEC-001 · CA-3 · reserva no passado via HTTP. O servidor está em 01/12 08h; 30/11 já passou.
+test('CA-3: POST /reservas no passado devolve 400 com o prefixo e não aparece em GET /reservas', async () => {
+  const resp = await fetch(`${base}/reservas`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ sala: 'lab-1', inicio: '2026-11-30T14:00:00-03:00', fim: '2026-11-30T16:00:00-03:00', responsavel: 'prof.carla' }),
+  });
+  assert.equal(resp.status, 400);
+  assert.match(resp.headers.get('content-type'), /application\/json/);
+  assert.match((await resp.json()).erro, PREFIXO);
+
+  const lista = await (await fetch(`${base}/reservas`)).json();
+  assert.ok(!lista.some((r) => r.responsavel === 'prof.carla'), 'a reserva no passado não aparece em GET /reservas');
+});
