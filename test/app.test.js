@@ -188,3 +188,18 @@ test('CA-3: POST /reservas no passado devolve 400 com o prefixo e não aparece e
   const lista = await (await fetch(`${base}/reservas`)).json();
   assert.ok(!lista.some((r) => r.responsavel === 'prof.carla'), 'a reserva no passado não aparece em GET /reservas');
 });
+
+// SPEC-001 · CA-4 · capacidade via HTTP. Data própria (09/12) para não colidir com os testes acima.
+test('CA-4: POST /reservas com "pessoas": 31 no lab-1 devolve 400 com a mensagem da SPEC e não cria a reserva', async () => {
+  const resp = await fetch(`${base}/reservas`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ sala: 'lab-1', inicio: '2026-12-09T14:00:00-03:00', fim: '2026-12-09T16:00:00-03:00', responsavel: 'prof.davi', pessoas: 31 }),
+  });
+  assert.equal(resp.status, 400);
+  assert.match(resp.headers.get('content-type'), /application\/json/);
+  assert.deepEqual(await resp.json(), { erro: 'Alerta! Erro encontrado! capacidade excedida: lab-1 comporta 30 pessoas' });
+
+  const lista = await (await fetch(`${base}/reservas`)).json();
+  assert.ok(!lista.some((r) => r.responsavel === 'prof.davi'), 'a reserva acima da capacidade não aparece em GET /reservas');
+});

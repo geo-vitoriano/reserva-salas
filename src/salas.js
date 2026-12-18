@@ -8,3 +8,8 @@ export const SALAS = [
 export function salaExiste(id) {
   return SALAS.some((s) => s.id === id);
 }
+
+/** Quantas pessoas a sala comporta (SPEC-001 CA-4). */
+export function capacidadeDa(id) {
+  return SALAS.find((s) => s.id === id)?.capacidade;
+}

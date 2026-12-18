@@ -1,7 +1,7 @@
 // Regras de reserva de salas (SPEC-001).
 // Funções puras: recebem os dados e devolvem um resultado { status, reserva | erro }.
 // Não leem relógio nem banco por conta própria, por isso são fáceis de testar.
-import { salaExiste } from './salas.js';
+import { salaExiste, capacidadeDa } from './salas.js';
 
 const CAMPOS_OBRIGATORIOS = ['sala', 'inicio', 'fim', 'responsavel'];
 // Prefixo das mensagens de erro novas (skill mensagem-de-erro). As mensagens antigas ainda não o usam.
@@ -30,6 +30,13 @@ export function criarReserva(reservas, pedido, agora = new Date()) {
   // então começar exatamente agora é aceito. Vem antes do conflito para pedido inválido nunca receber 409.
   if (inicio < agora) {
     return { status: 400, erro: `${PREFIXO_ERRO}não é possível reservar no passado: o início precisa ser agora ou depois` };
+  }
+
+  // CA-4 (SPEC-001): mais pessoas que a capacidade é 400. `pessoas` é opcional: sem ele, nada é checado.
+  // Igual à capacidade é aceito. Não soma outras reservas nem guarda `pessoas` (fora de escopo).
+  const capacidade = capacidadeDa(pedido.sala);
+  if (pedido.pessoas !== undefined && pedido.pessoas > capacidade) {
+    return { status: 400, erro: `${PREFIXO_ERRO}capacidade excedida: ${pedido.sala} comporta ${capacidade} pessoas` };
   }
 
   // CA-2 (SPEC-001): conflito na mesma sala é 409. Sobrepõe quando começa antes do outro acabar
