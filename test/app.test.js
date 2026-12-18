@@ -216,3 +216,40 @@ test('CA-3: POST /reservas no passado devolve a mensagem da SPEC com a hora atua
     erro: 'Alerta! Erro encontrado! não é possível reservar no passado: o início precisa ser agora ou depois (agora: 2026-12-01T08:00:00-03:00)',
   });
 });
+
+// SPEC-001 · CA-2 · os outros três casos via HTTP. Cada teste tem um dia só seu (12, 13 e 14/12).
+// Dado comum: a prof.ana reserva o lab-1 das 14h às 16h; depois o prof.bruno faz o pedido do caso.
+async function reservaDaAnaEPedidoDoBruno(dia, pedidoDoBruno) {
+  const hora = (h) => `2026-12-${dia}T${h}:00-03:00`;
+  const daAna = await reservar(base, { sala: 'lab-1', inicio: hora('14:00'), fim: hora('16:00') });
+  assert.ok(daAna.id, 'a reserva da prof.ana precisa ser criada (dia repetido em outro teste?)');
+  const resp = await fetch(`${base}/reservas`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ responsavel: 'prof.bruno', ...pedidoDoBruno(hora) }),
+  });
+  const lista = await (await fetch(`${base}/reservas`)).json();
+  return { resp, corpo: await resp.json(), lista, hora };
+}
+
+test('CA-2: POST /reservas por dentro de outra (14h30–15h30 dentro de 14h–16h) na mesma sala devolve 409 e não cria a reserva', async () => {
+  const { resp, corpo, lista, hora } = await reservaDaAnaEPedidoDoBruno('12', (h) => ({ sala: 'lab-1', inicio: h('14:30'), fim: h('15:30') }));
+  assert.equal(resp.status, 409);
+  assert.equal(corpo.erro, 'Alerta! Erro encontrado! conflito de horário: lab-1 já está reservada nesse horário');
+  assert.ok(!lista.some((r) => r.responsavel === 'prof.bruno' && r.inicio === new Date(hora('14:30')).toISOString()),
+    'a reserva em conflito não aparece em GET /reservas');
+});
+
+test('CA-2: POST /reservas com horário encostado (16h–18h depois de 14h–16h) NÃO é conflito e devolve 201', async () => {
+  const { resp, corpo, lista } = await reservaDaAnaEPedidoDoBruno('13', (h) => ({ sala: 'lab-1', inicio: h('16:00'), fim: h('18:00') }));
+  assert.equal(resp.status, 201);
+  assert.equal(corpo.responsavel, 'prof.bruno');
+  assert.ok(lista.some((r) => r.id === corpo.id), 'a reserva encostada aparece em GET /reservas');
+});
+
+test('CA-2: POST /reservas em outra sala no mesmo horário (lab-2 14h–16h) NÃO é conflito e devolve 201', async () => {
+  const { resp, corpo, lista } = await reservaDaAnaEPedidoDoBruno('14', (h) => ({ sala: 'lab-2', inicio: h('14:00'), fim: h('16:00') }));
+  assert.equal(resp.status, 201);
+  assert.equal(corpo.sala, 'lab-2');
+  assert.ok(lista.some((r) => r.id === corpo.id), 'a reserva na outra sala aparece em GET /reservas');
+});
