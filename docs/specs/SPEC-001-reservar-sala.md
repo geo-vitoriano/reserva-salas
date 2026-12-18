@@ -1,6 +1,6 @@
 # SPEC-001 · Reservar sala
 
-- **Situação:** aprovada · CA-1 pronto · CA-3 no Lab 1 · CA-2 pronto (Lab 3) · CA-4 em revisão (desafio)
+- **Situação:** aprovada · CA-1 pronto · CA-2 pronto (Lab 3) · CA-3 pronto (PR #5) · CA-4 pronto (PR #6)
 - **Dono:** coordenação do curso
 
 ## Problema
