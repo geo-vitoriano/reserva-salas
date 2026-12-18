@@ -51,6 +51,26 @@ describe('SPEC-001 · CA-3 · reserva no passado', () => {
     assert.equal(r.reserva, undefined, 'reserva no passado não é criada');
   });
 
+  test('CA-3: a mensagem de reserva no passado diz a hora atual em ISO 8601 com -03:00', () => {
+    const r = criarReserva([], pedido({
+      inicio: '2026-12-01T07:00:00-03:00',
+      fim: '2026-12-01T09:00:00-03:00',
+    }), AGORA);
+    assert.equal(r.status, 400);
+    assert.equal(r.erro,
+      'Alerta! Erro encontrado! não é possível reservar no passado: o início precisa ser agora ou depois (agora: 2026-12-01T08:00:00-03:00)');
+  });
+
+  test('CA-3: a hora atual da mensagem fica em -03:00 mesmo perto da meia-noite UTC (agora 22h30 de 01/12)', () => {
+    const tarde = new Date('2026-12-01T22:30:15-03:00'); // em UTC já é 02/12 01:30:15
+    const r = criarReserva([], pedido({
+      inicio: '2026-12-01T22:00:00-03:00',
+      fim: '2026-12-01T23:00:00-03:00',
+    }), tarde);
+    assert.equal(r.status, 400);
+    assert.match(r.erro, /\(agora: 2026-12-01T22:30:15-03:00\)$/);
+  });
+
   // Decidido na SPEC: só é passado se inicio < agora.
   test('CA-3: reserva que começa exatamente agora (inicio == agora) é aceita (201)', () => {
     const r = criarReserva([], pedido({
