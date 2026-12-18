@@ -20,13 +20,17 @@ etapas:
 
   - id: revisao
     quem: agente revisor           # .claude/agents/revisor.md, contexto separado do construtor
-    entrega: APROVADO ou BLOQUEADO com a tabela critério x teste
+    entrega: APROVADO ou BLOQUEADO com a tabela critério x teste e o SHA revisado
     portao: APROVADO; se BLOQUEADO, volta para construcao
 
   - id: pr
     quem: sistema                  # GitHub Actions: ci.yml e revisao-ia.yml
     entrega: PR com CI verde e comentário da revisão por IA
-    portao: CI verde e uma pessoa do grupo aprova o PR             # portão humano
+    portao: >-                     # portão humano (lição L-01)
+      CI verde; comentário da revisão por IA presente (job pulado NÃO conta);
+      head do PR == SHA aprovado pelo revisor; nenhum push depois da aprovação;
+      uma pessoa do grupo aprova o PR
+    depois_do_merge: commit novo nunca vai para a branch do PR fechado; abra branch nova a partir da main
 
   - id: licoes
     quem: pessoa
