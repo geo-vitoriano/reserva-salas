@@ -203,3 +203,16 @@ test('CA-4: POST /reservas com "pessoas": 31 no lab-1 devolve 400 com a mensagem
   const lista = await (await fetch(`${base}/reservas`)).json();
   assert.ok(!lista.some((r) => r.responsavel === 'prof.davi'), 'a reserva acima da capacidade não aparece em GET /reservas');
 });
+
+// SPEC-001 · CA-3 · a mensagem via HTTP diz a hora atual do servidor (01/12 08h).
+test('CA-3: POST /reservas no passado devolve a mensagem da SPEC com a hora atual', async () => {
+  const resp = await fetch(`${base}/reservas`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ sala: 'lab-2', inicio: '2026-11-30T14:00:00-03:00', fim: '2026-11-30T16:00:00-03:00', responsavel: 'prof.elis' }),
+  });
+  assert.equal(resp.status, 400);
+  assert.deepEqual(await resp.json(), {
+    erro: 'Alerta! Erro encontrado! não é possível reservar no passado: o início precisa ser agora ou depois (agora: 2026-12-01T08:00:00-03:00)',
+  });
+});

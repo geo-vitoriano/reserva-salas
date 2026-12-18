@@ -29,7 +29,10 @@ export function criarReserva(reservas, pedido, agora = new Date()) {
   // CA-3 (SPEC-001): reserva que começa no passado é recusada com 400. Só é passado se inicio < agora,
   // então começar exatamente agora é aceito. Vem antes do conflito para pedido inválido nunca receber 409.
   if (inicio < agora) {
-    return { status: 400, erro: `${PREFIXO_ERRO}não é possível reservar no passado: o início precisa ser agora ou depois` };
+    return {
+      status: 400,
+      erro: `${PREFIXO_ERRO}não é possível reservar no passado: o início precisa ser agora ou depois (agora: ${emHoraLocal(agora)})`,
+    };
   }
 
   // CA-4 (SPEC-001): mais pessoas que a capacidade é 400. `pessoas` é opcional: sem ele, nada é checado.
@@ -84,6 +87,15 @@ export function cancelarReserva(reservas, id, pedido, agora = new Date()) {
 
   // Marca como cancelada numa cópia: apagar quebraria os ids, que são reservas.length + 1.
   return { status: 204, reserva: { ...reserva, cancelada: true } };
+}
+
+/**
+ * Data em ISO 8601 com -03:00 e sem milissegundos, ex.: 2026-12-01T08:00:00-03:00 (SPEC-001 CA-3).
+ * O fuso é fixo: Fortaleza não tem horário de verão.
+ */
+function emHoraLocal(data) {
+  const TRES_HORAS = 3 * 60 * 60 * 1000;
+  return `${new Date(data.getTime() - TRES_HORAS).toISOString().slice(0, 19)}-03:00`;
 }
 
 /** Reservas que não foram canceladas (SPEC-002). Use esta lista para listar e para checar conflito. */
