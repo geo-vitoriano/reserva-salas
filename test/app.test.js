@@ -131,6 +131,37 @@ test('CA-6: DELETE sem responsavel devolve 400 com o prefixo', async () => {
   assert.match((await resp.json()).erro, PREFIXO);
 });
 
+// SPEC-002 · CA-7 via HTTP. Dias exclusivos: 10/12 e 11/12.
+const MENSAGEM_CA6 = 'Alerta! Erro encontrado! Campos obrigatórios: responsavel';
+
+test('CA-7: DELETE com responsavel 123, [], "  ", true, null ou "" devolve 400 com a mensagem do CA-6 e a reserva continua em GET /reservas', async () => {
+  const { id } = await reservar(base, { sala: 'lab-1', inicio: '2026-12-10T14:00:00-03:00', fim: '2026-12-10T16:00:00-03:00' });
+  assert.ok(id, 'a reserva da prof.ana precisa ser criada (dia repetido em outro teste?)');
+  for (const valor of [123, [], '  ', true, null, '']) {
+    const resp = await cancelar(base, id, { responsavel: valor });
+    assert.equal(resp.status, 400, `responsavel ${JSON.stringify(valor)}`);
+    assert.deepEqual(await resp.json(), { erro: MENSAGEM_CA6 }, `responsavel ${JSON.stringify(valor)}`);
+  }
+  const lista = await (await fetch(`${base}/reservas`)).json();
+  assert.ok(lista.some((r) => r.id === id), 'a reserva continua ativa');
+});
+
+test('CA-7: DELETE de reserva inexistente com responsavel "  " devolve 400, e não 404', async () => {
+  const resp = await cancelar(base, 9999, { responsavel: '  ' });
+  assert.equal(resp.status, 400);
+  assert.deepEqual(await resp.json(), { erro: MENSAGEM_CA6 });
+});
+
+test('CA-7: DELETE com " prof.ana " devolve 403 e a reserva continua (a comparação continua exata)', async () => {
+  const { id } = await reservar(base, { sala: 'lab-1', inicio: '2026-12-11T14:00:00-03:00', fim: '2026-12-11T16:00:00-03:00' });
+  assert.ok(id, 'a reserva da prof.ana precisa ser criada (dia repetido em outro teste?)');
+  const resp = await cancelar(base, id, { responsavel: ' prof.ana ' });
+  assert.equal(resp.status, 403);
+  assert.match((await resp.json()).erro, PREFIXO);
+  const lista = await (await fetch(`${base}/reservas`)).json();
+  assert.ok(lista.some((r) => r.id === id), 'a reserva continua ativa');
+});
+
 test('CA-3: DELETE de reserva já iniciada devolve 400 com a mensagem da SPEC', async () => {
   // Servidor próprio com relógio que avança: reserva no futuro e cancela depois do início.
   let relogio = new Date('2026-12-01T08:00:00-03:00');

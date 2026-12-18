@@ -236,4 +236,43 @@ describe('SPEC-002 · cancelar reserva', () => {
     const r = cancelarReserva([reservaDaAna()], 1, { responsavel: 'prof.bruno' }, depoisDoInicio);
     assert.equal(r.status, 403);
   });
+
+  // CA-7: responsavel que não é texto ou que só tem espaços recebe o mesmo 400 do CA-6, antes do 404.
+  const MENSAGEM_CA6 = 'Alerta! Erro encontrado! Campos obrigatórios: responsavel';
+  const respInvalido = (valor, nome) =>
+    test(`CA-7: responsavel ${nome} devolve 400 com a mensagem do CA-6 e não cancela`, () => {
+      const existentes = [reservaDaAna()];
+      const r = cancelarReserva(existentes, 1, { responsavel: valor }, AGORA);
+      assert.equal(r.status, 400);
+      assert.equal(r.erro, MENSAGEM_CA6);
+      assert.equal(r.reserva, undefined, 'não devolve reserva cancelada');
+      assert.equal(existentes[0].cancelada, undefined, 'a reserva recebida continua ativa');
+    });
+  respInvalido(123, 'número (123)');
+  respInvalido([], 'lista vazia ([])');
+  respInvalido('  ', 'só com espaços ("  ")');
+  respInvalido(true, 'booleano (true)');
+  respInvalido(null, 'null');
+  respInvalido('', 'texto vazio ("")');
+
+  test('CA-7: responsavel inválido devolve 400 antes de verificar se a reserva existe', () => {
+    for (const valor of [123, '  ']) {
+      const r = cancelarReserva([], 99, { responsavel: valor }, AGORA);
+      assert.equal(r.status, 400, `responsavel ${JSON.stringify(valor)}`);
+      assert.equal(r.erro, MENSAGEM_CA6);
+    }
+  });
+
+  test('CA-7: responsavel inválido devolve 400 de campo obrigatório mesmo com a reserva já iniciada', () => {
+    const depoisDoInicio = new Date('2026-12-01T14:30:00-03:00');
+    const r = cancelarReserva([reservaDaAna()], 1, { responsavel: '  ' }, depoisDoInicio);
+    assert.equal(r.status, 400);
+    assert.equal(r.erro, MENSAGEM_CA6);
+  });
+
+  test('CA-7: " prof.ana " (espaços nas pontas) não é responsavel em branco e recebe 403, porque a comparação continua exata', () => {
+    const r = cancelarReserva([reservaDaAna()], 1, { responsavel: ' prof.ana ' }, AGORA);
+    assert.equal(r.status, 403);
+    assert.equal(r.reserva, undefined);
+  });
 });

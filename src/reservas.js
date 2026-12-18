@@ -71,7 +71,12 @@ export function criarReserva(reservas, pedido, agora = new Date()) {
 export function cancelarReserva(reservas, id, pedido, agora = new Date()) {
   // Ordem decidida na SPEC-002: 400 sem responsavel → 404 → 403 → 400 já iniciada.
   // Quem não é dono recebe 403 antes de descobrir se a reserva já começou.
-  if (!pedido?.responsavel) return { status: 400, erro: `${PREFIXO_ERRO}Campos obrigatórios: responsavel` };
+  // CA-6 e CA-7: sem responsavel, ou responsavel que não é texto ou só tem espaços, é o mesmo 400.
+  // O trim() serve só para essa checagem: a comparação com o dono (CA-5) continua exata.
+  const responsavel = pedido?.responsavel;
+  if (typeof responsavel !== 'string' || responsavel.trim() === '') {
+    return { status: 400, erro: `${PREFIXO_ERRO}Campos obrigatórios: responsavel` };
+  }
 
   const reserva = reservas.find((r) => r.id === id);
   if (!reserva || reserva.cancelada) return { status: 404, erro: `${PREFIXO_ERRO}Reserva não encontrada: ${id}` };
