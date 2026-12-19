@@ -45,7 +45,23 @@ jobs:
             echo "=== INSTRUÇÕES DO REVISOR ==="; cat .claude/agents/revisor.md
             echo "=== SPECS ==="; cat docs/specs/SPEC-*.md
             echo "=== DIFF DO PR ==="; cat diff.txt
-          } | claude -p "Você é o revisor descrito nas instruções acima. Revise o DIFF DO PR contra as SPECS. Você não pode rodar comandos: julgue pelo diff. Responda em português, em Markdown, no formato pedido." > revisao.md
+          } | claude -p "Você é o revisor descrito nas instruções acima. Revise o DIFF DO PR contra as SPECS. Você não pode rodar comandos: julgue pelo diff. Responda em português, em Markdown, no formato pedido." \
+              --output-format json > resposta.json
+          # Com --output-format json, o texto da revisão vem em .result e o custo em .total_cost_usd
+          # (nomes de campo do Claude Code; confira na documentação se o job parar de mostrar o custo).
+          jq -r '.result // empty' resposta.json > revisao.md
+          if [ ! -s revisao.md ]; then echo "A revisão veio vazia:"; cat resposta.json; exit 1; fi
+          custo=$(jq -r '(.total_cost_usd // .cost_usd // empty) | tostring' resposta.json)
+          detalhes=$(jq -r '"\(.num_turns // "?") turno(s) · \((.duration_ms // 0) / 1000 | floor) s · tokens: \(.usage.input_tokens // "?") de entrada, \(.usage.output_tokens // "?") de saída"' resposta.json)
+          {
+            echo
+            echo "---"
+            if [ -n "$custo" ]; then
+              echo "**Custo desta revisão:** US\$ ${custo} · ${detalhes}"
+            else
+              echo "**Custo desta revisão:** não informado pelo Claude Code · ${detalhes}"
+            fi
+          } >> revisao.md
 
       - name: Comenta no PR
         if: steps.chave.outputs.ok == 'true'
