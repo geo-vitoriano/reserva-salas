@@ -63,3 +63,38 @@ test('pre-commit (--git) recusa chave que está no stage, mesmo fora de src/conf
     rmSync(pasta, { recursive: true, force: true });
   }
 });
+
+// O roteiro manual "Set-Content .env; git add -f .env; git commit" (bloqueado), automatizado num repositório
+// descartável no diretório temporário: o .env de verdade do projeto nunca é tocado.
+function repositorioDescartavel(arquivos, forcar = []) {
+  const pasta = mkdtempSync(join(tmpdir(), 'hook-env-'));
+  const git = (...args) => spawnSync('git', args, { cwd: pasta, encoding: 'utf8' });
+  git('init', '-q');
+  writeFileSync(join(pasta, '.gitignore'), '.env\n');
+  for (const [nome, conteudo] of Object.entries(arquivos)) writeFileSync(join(pasta, nome), conteudo);
+  git('add', '.gitignore', ...Object.keys(arquivos).filter((n) => !forcar.includes(n)));
+  if (forcar.length) git('add', '-f', ...forcar);
+  const preCommit = () => spawnSync(process.execPath, [SCRIPT, '--git'], { cwd: pasta, encoding: 'utf8' });
+  return { preCommit, apagar: () => rmSync(pasta, { recursive: true, force: true }) };
+}
+
+test('pre-commit (--git) recusa .env no stage, mesmo forçado com git add -f', () => {
+  const repo = repositorioDescartavel({ '.env': 'SENHA=123\n' }, ['.env']);
+  try {
+    const r = repo.preCommit();
+    assert.equal(r.status, 1);
+    assert.match(r.stderr, /arquivo sensível no commit: \.env/);
+    assert.match(r.stderr, ORIENTACAO);
+  } finally {
+    repo.apagar();
+  }
+});
+
+test('pre-commit (--git) deixa passar o .env.exemplo, que só tem os nomes das variáveis', () => {
+  const repo = repositorioDescartavel({ '.env.exemplo': 'ANTHROPIC_API_KEY=\n' });
+  try {
+    assert.equal(repo.preCommit().status, 0);
+  } finally {
+    repo.apagar();
+  }
+});
